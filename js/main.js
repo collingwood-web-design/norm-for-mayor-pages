@@ -14,6 +14,7 @@
  *   4. Policy materials lightbox (image overlays with next/prev)
  *   5. (Placeholder) Contact / subscribe forms — wire before launch
  *   6. Cookie banner → Google consent mode (Decline switches Analytics off)
+ *   7. Homepage thank-you popup (close with X, Escape, or backdrop)
  *
  * NO BUILD STEP REQUIRED — this file loads directly in the browser.
  * ==========================================================================
@@ -327,4 +328,66 @@
   }
 
   initMaterialsLightbox(document);
+
+  /* -----------------------------------------------------------------------
+   * Homepage thank-you popup — shows once per browser session
+   * ----------------------------------------------------------------------- */
+  (function initThankYouPopup() {
+    var popup = document.getElementById("thank-you-popup");
+    if (!popup) return;
+
+    var closeBtn = document.getElementById("thank-you-popup-close");
+    var storageKey = "norm4mayor.thankYouPopup.closed";
+    var lastFocus = null;
+
+    function wasClosed() {
+      try {
+        return sessionStorage.getItem(storageKey) === "1";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function rememberClosed() {
+      try {
+        sessionStorage.setItem(storageKey, "1");
+      } catch (e) {}
+    }
+
+    function open() {
+      lastFocus = document.activeElement;
+      popup.removeAttribute("hidden");
+      document.body.classList.add("thank-you-popup-open");
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function close() {
+      popup.setAttribute("hidden", "");
+      document.body.classList.remove("thank-you-popup-open");
+      rememberClosed();
+      if (lastFocus && typeof lastFocus.focus === "function") {
+        lastFocus.focus();
+      }
+    }
+
+    if (wasClosed()) return;
+
+    open();
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", close);
+    }
+
+    popup.addEventListener("click", function (event) {
+      if (event.target === popup) close();
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (popup.hasAttribute("hidden")) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
+    });
+  })();
 })();
